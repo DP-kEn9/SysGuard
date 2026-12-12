@@ -1,0 +1,13 @@
+services:
+  workbench:
+    build:
+      context: .
+      dockerfile: deployment/Dockerfile
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - sysguard-data:/app/var
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  sysguard-data:

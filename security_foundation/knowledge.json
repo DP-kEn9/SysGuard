@@ -1,0 +1,6 @@
+[
+ {"types":["file.read","flow"],"text":"应分别核对文件访问、连接和传输内容。流量大小不能证明敏感文件已外发。"},
+ {"types":["role.changed","role.used"],"text":"核对变更窗口、授权范围和实际使用记录。拥有权限不能证明已经使用。"},
+ {"types":["login.failed","login.success"],"text":"区分客户端重试、例行维护与异常认证，核对账号及会话的一致性。"},
+ {"types":["service.stopped","source.offline"],"text":"核对维护计划和来源健康度，单一服务报告不能说明依赖业务已恢复。"}
+]

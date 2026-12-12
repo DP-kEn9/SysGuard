@@ -1,12 +1,35 @@
 # SysGuard
 
-面向计算机系统的安全运营原型。世界模型和元智能体分别读取受保护系统的观测。元智能体能独立检测异常，也能复核预测链，合并证据后向 SIEM 和 CMS 提交研判。
+面向计算机系统的安全运营研发平台。V2 采用 Python、FastAPI、SQLite、React 和 TypeScript，原 Node.js 实验保留在 `prototype/`。世界模型和元智能体分别读取受保护系统的观测。元智能体能独立检测异常，也能复核预测链，合并证据后向 SIEM 和 CMS 提交研判。
 
-[完整技术文档](./docs/技术文档.md) · [合成遥测样例](./examples/telemetry.json) · [核心测试](./prototype/operations.test.mjs)
+[技术方案](./docs/技术文档.md) · [V2 运行与实现边界](./docs/V2.md) · [合成遥测](./examples/telemetry.json) · [Python 测试](./tests/test_sysguard.py)
 
 ![三层安全运营架构与系统外红蓝评测](./docs/智能安全运营框架_配图/智能安全运营系统三层执行架构总图_双路接入.png)
 
-## 本地运行
+## V2 本地运行
+
+使用 Python 3.12 和 Node.js 24，在仓库根目录执行。推荐先激活独立 Python 虚拟环境。
+
+```sh
+python -m pip install -r requirements.txt
+npm --prefix frontend ci --ignore-scripts
+npm --prefix frontend run build
+python sysguard.py demo
+python sysguard.py serve
+```
+
+在 [本机工作台](http://127.0.0.1:8765) 使用首次初始化时打印的随机账号口令登录。演示完全离线。重启直接运行 `serve`，无需重复创建演示用户。数据库默认在 `var/sysguard.sqlite`。
+
+在已通过 ChatGPT 登录 Codex CLI 的主机上，可用下面的命令对合成样例启用订阅复核。此操作将向模型发送所选活动记录，消耗当前登录账号的额度。
+
+```sh
+python sysguard.py scan examples/telemetry.json --provider codex
+python -m unittest discover -s tests -v
+```
+
+不需要模型时给 `scan` 加 `--provider offline`。订阅不可用时保留待核记录。按量计费的 API 需要显式指定 `--provider api`、模型名和环境变量。详见 [V2 指南](./docs/V2.md)。
+
+## 原型对照实验（Node.js）
 
 使用 Node.js 22 或更新版本，无需安装第三方依赖。以下命令均在仓库根目录执行。
 
@@ -19,7 +42,7 @@ node prototype/cli.mjs console examples/telemetry.json
 
 控制台只监听本机。内置合成样例允许演示操作，其他输入只读。案件、授权、回执和复测都在本地内存中模拟，服务重启后清空。演示不会更改主机、网络或线上安全策略。
 
-## 命令行分析
+### 原型命令行分析
 
 ```sh
 node prototype/cli.mjs monitor examples/telemetry.json
@@ -46,7 +69,7 @@ node prototype/cli.mjs monitor examples/telemetry.json --prediction
 
 输入文件模拟可信采集与授权适配器。生产接入时，访问边界、时间、身份、记录来源和授权须由可信服务提供。日志正文不能定义这些字段。记录中可用的来源包括 `host`、`identity`、`audit`、`network`、`alert`、`asset` 与 `probe`。
 
-## 代码与方案对应关系
+### 原型代码与方案对应关系
 
 | 章节 | 实现 |
 | --- | --- |
