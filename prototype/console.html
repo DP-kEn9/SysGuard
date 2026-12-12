@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SysGuard · 安全运营</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#18334a;font:15px/1.65 system-ui,"Microsoft Yahei",sans-serif}
+header{background:#102b40;color:#fff}header div,main{width:min(1160px,94%);margin:auto}header div,nav,.line{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header div{padding:19px 0;justify-content:space-between}strong{font-size:21px;letter-spacing:.5px}#meta{color:#bdd6e4;font-size:14px}
+nav{margin:26px 0 16px}button,input{font:inherit;padding:9px 16px;border-radius:7px;cursor:pointer;border:1px solid #c9d7df;background:white;color:inherit}
+input{margin-left:auto;cursor:text;width:min(100%,315px)}button:hover{border-color:#127367}.on,#advance{background:#11665f;color:white;border-color:#11665f}
+section{display:grid;grid-template-columns:minmax(270px,34%) 1fr;gap:18px;align-items:start}article,aside{background:white;border:1px solid #dce5eb;border-radius:12px;min-width:0}
+article{padding:24px;margin-bottom:32px}aside{padding:10px}aside button{display:block;width:100%;text-align:left;margin:4px 0;border:1px solid transparent;padding:14px}
+aside .selected{background:#e8f5f2;border-color:#97c9c2}
+small{display:block;font-size:13px;color:#496478}b{font-weight:600}h2,h3,p{margin:0 0 10px}h3{font-size:16px;margin-top:22px;border-top:1px solid #e3eaef;padding-top:14px}
+.high{color:#b4382c}.medium{color:#935a09}.low{color:#127367}#message{color:#ad3c2e}#advance{margin-top:16px}
+pre{white-space:pre-wrap;background:#f4f7fa;padding:12px;font-size:13px}summary{cursor:pointer;color:#14695e}details{margin:10px 0}
+article,aside{overflow-wrap:anywhere}@media(max-width:740px){section{display:block}aside{margin-bottom:12px;max-height:255px;overflow:auto}input{width:100%}}
+</style>
+<header><div><strong>SysGuard　安全运营</strong><span id="meta"></span></div></header>
+<main>
+<nav><button id="siem">SIEM　事件调查</button><button id="cms">CMS　案件管理</button><input id="q" type="search" placeholder="搜索主机、账号、会话、证据" aria-label="搜索调查记录"></nav>
+<p id="message" role="status"></p>
+<section><aside id="list"></aside><article id="detail"></article></section>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id);
+const names={pending:'待核',conditional:'条件性风险',confirmed:'已确认风险',expected:'符合预期',
+  direct:'独立检测',prediction:'预测链复核',both:'双路监测',high:'高',medium:'中',low:'低',
+  supported:'有证据支持',refuted:'证据冲突',unknown:'待核',approved:'获准',denied:'未获准',conflict:'授权冲突'};
+let data,tab='siem',selected;
+function add(parent,tag,content,cls=''){
+  const el=document.createElement(tag);el.textContent=content;el.className=cls;parent.append(el);return el;
+}
+const detail=$('detail');
+function log(title,value){
+  const box=add(detail,'details','');add(box,'summary',title);add(box,'pre',JSON.stringify(value,null,2));
+}
+function render(){
+  $('list').replaceChildren();detail.replaceChildren();
+  for(const id of ['siem','cms'])$(id).className=id===tab?'on':'';
+  $('meta').textContent=[names[data.mode],data.policy,'截止 '+data.cutoff,data.demo?'合成演示 · 仅内存模拟':'只读分析'].join('　/　');
+  $('siem').textContent='SIEM　事件调查 '+data.siem.length;
+  $('cms').textContent='CMS　案件管理 '+data.cms.length;
+  const cases=new Map(data.cms.map(c=>[c.id,c]));
+  const rows=data.siem.filter(j=>(tab==='siem'||cases.has(j.id)) &&
+    JSON.stringify([j.host,j.attribution,j.evidence,j.checks,j.branches,j.explanations,
+      names[j.status],names[j.severity],cases.get(j.id)]).toLowerCase().includes($('q').value.trim().toLowerCase()));
+  if(!rows.some(j=>j.id===selected))selected=rows[0]?.id;
+  for(const j of rows){
+    const b=add($('list'),'button','',selected===j.id?'selected':'');
+    add(b,'b',j.host+'　'+(tab==='cms'?cases.get(j.id).state:names[j.status]));
+    add(b,'small',names[j.severity]+'风险　'+j.origins.map(o=>names[o]).join(' · '),j.severity);
+    b.onclick=()=>{selected=j.id;render()};
+  }
+  if(!rows.length){add(detail,'p',data.cms.length===0&&tab==='cms'?'暂无案件，请在 SIEM 中选择事件转入案件。':'暂无匹配记录');return}
+  const j=rows.find(x=>x.id===selected),c=cases.get(j.id);
+  add(detail,'h2',j.host+'　'+(tab==='cms'?c.state:names[j.status]));
+  add(detail,'small','研判版本 '+j.revision+'　·　'+j.origins.map(o=>names[o]).join(' + ')+'　·　'+j.recommendation);
+  if(tab==='cms'){
+    add(detail,'h3','案件进度　/　'+(c.owner||'未分派'));
+    for(const t of c.timeline)add(detail,'p',t.revision+'　'+t.description+'　·　'+t.state);
+    log('动作、回执与独立复测',{actions:c.actions,receipts:c.receipts,probes:c.probes});
+  }
+  add(detail,'h3','检测与预测依据');
+  for(const s of j.checks)add(detail,'p',s.reason+'　·　'+names[s.authorization]+'　['+s.evidence.join(', ')+']');
+  for(const b of j.branches)add(detail,'p',b.impact+'　·　前提'+names[b.status]+'　['+b.premise+']');
+  for(const x of j.explanations)add(detail,'p','候选解释　'+x.reason);
+  for(const g of j.gaps)add(detail,'small','待核　'+g);
+  add(detail,'h3','证据时间线');
+  for(const e of data.observed.filter(e=>j.evidence.includes(e.id)))add(detail,'p',[e.at,e.id,e.type,e.account,e.process,e.peer].filter(x=>x!=null).join('　'));
+  log('原始记录与来源',data.observed.filter(e=>j.evidence.includes(e.id)));
+  log('研判修订与归因',data.history.find(h=>h[0].id===j.id));
+  const action=tab==='siem'?(c?'查看案件':'转为案件'):({
+    '待分派':'分派给值班员','调查中':j.status==='confirmed'?'提交处置申请':j.status==='expected'?'复核正常变更并结案':null,
+    '待处置或待审批':'核对模拟审批记录','处置中':'模拟执行','待验证':c.verification?'记录依据并结案':'模拟独立复测'
+  })[c.state];
+  if(data.demo&&action){
+    const btn=add(detail,'button',action);btn.id='advance';
+    btn.onclick=async()=>{
+      btn.disabled=true;$('message').textContent='';
+      try{
+        if(tab!=='siem'||!c){
+          const r=await fetch('/advance/'+j.id+'/'+(c?.revision??0),{method:'POST',headers:{'X-Session':data.token}});
+          if(!r.ok)throw Error((await r.json()).error);
+        }
+        tab='cms';
+      }catch(e){$('message').textContent=e.message}
+      await refresh();
+    }
+  }
+}
+async function refresh(){data=await (await fetch('/report')).json();render()}
+for(const id of ['siem','cms'])$(id).onclick=()=>{tab=id;$('q').value='';render()};
+$('q').oninput=render;
+await refresh();
+</script>
+</html>

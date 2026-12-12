@@ -1,0 +1,11 @@
+{
+  "name": "sysguard",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node prototype/cli.mjs monitor examples/telemetry.json",
+    "start": "node prototype/cli.mjs console examples/telemetry.json"
+  }
+}

@@ -1,0 +1,4 @@
+*.mjs text eol=lf
+*.json text eol=lf
+*.png binary
+/docs/*.md -text

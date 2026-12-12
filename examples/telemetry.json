@@ -1,0 +1,19 @@
+{
+  "scope": {"tenant":"lab","hosts":["app-01","db-02","edge-03"],"start":0,"end":9999},
+  "predictionCutoff": 120,
+  "cutoff": 200,
+  "records": [
+    {"id":"h1","tenant":"lab","host":"app-01","source":"host","type":"file.read","account":"svc","session":"s1","process":"p42","object":"finance.csv","sensitive":true,"at":100,"received":102,"readable":true},
+    {"id":"n1","tenant":"lab","host":"app-01","source":"network","type":"flow","account":"svc","session":"s1","process":"p42","peer":"archive.example.invalid","external":true,"direction":"out","bytes":2200000,"at":130,"received":131,"readable":true},
+    {"id":"a1","tenant":"lab","host":"db-02","source":"audit","type":"role.changed","account":"admin","request":"req-7","object":"reports","at":110,"received":111,"readable":true},
+    {"id":"l1","tenant":"lab","host":"edge-03","source":"identity","type":"login.failed","account":"reader","session":"s2","at":135,"received":136,"readable":true},
+    {"id":"l2","tenant":"lab","host":"edge-03","source":"identity","type":"login.failed","account":"reader","session":"s2","at":137,"received":138,"readable":true},
+    {"id":"l3","tenant":"lab","host":"edge-03","source":"identity","type":"login.failed","account":"reader","session":"s2","at":139,"received":141,"readable":true},
+    {"id":"h2","tenant":"lab","host":"edge-03","source":"host","type":"service.stopped","object":"maintenance","at":150,"received":151,"readable":true},
+    {"id":"h3","tenant":"lab","host":"db-02","source":"host","type":"file.read","account":"analyst","session":"s3","process":"p7","object":"payroll.csv","sensitive":true,"at":115,"received":116,"readable":true}
+  ],
+  "changes": [
+    {"tenant":"lab","host":"app-01","eventId":"n1","decision":"denied","start":90,"end":180,"received":140},
+    {"tenant":"lab","host":"edge-03","eventId":"h2","decision":"approved","start":120,"end":170,"received":100}
+  ]
+}

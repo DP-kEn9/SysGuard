@@ -1,0 +1,12 @@
+/.docbuild/
+/项目文档/
+/results*/
+/registry/
+node_modules/
+.env*
+*.log
+*.pem
+*.key
+*.local.json
+*.sqlite*
+*.zip
